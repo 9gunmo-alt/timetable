@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>근무표</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="근무표">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Pretendard";font-weight:100 500;font-display:swap;src:url(fonts/Pretendard-Medium.woff2) format("woff2")}
+@font-face{font-family:"Pretendard";font-weight:600;font-display:swap;src:url(fonts/Pretendard-SemiBold.woff2) format("woff2")}
+@font-face{font-family:"Pretendard";font-weight:700 900;font-display:swap;src:url(fonts/Pretendard-Bold.woff2) format("woff2")}
+:root{
+  --ink:#18181b;--sub:#71717a;--mute:#a1a1aa;--line:#f1f1f3;--sun:#dc2626;
+  --M-b:#eaf1fe;--M-t:#2457c5;
+  --M1-b:#e7f5ec;--M1-t:#1c7a43;
+  --H-b:#fdf1e1;--H-t:#a5600a;
+  --OFF-b:#f4f4f5;--OFF-t:#a1a1aa;
+  --OC-b:#fde2e1;--OC-t:#b42318;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#fff;overscroll-behavior-y:none}
+body{-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+body{font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);
+  -webkit-font-smoothing:antialiased;max-width:520px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.04em;line-height:1}
+h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);letter-spacing:0;margin-top:7px}
+.nav{display:flex;gap:6px}
+.nav button{border:0;background:#f4f4f5;color:var(--ink);height:32px;min-width:32px;padding:0;border-radius:999px;
+  font:500 15px/1 "Pretendard",sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.nav #goto{padding:0 13px;font-size:12.5px;font-weight:600}
+.nav button:active{background:#e4e4e7}
+
+/* weekday row */
+.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;padding-bottom:8px}
+.dow span{text-align:center;font-size:11.5px;font-weight:500;color:var(--mute)}
+.dow span:first-child{color:var(--sun)}
+
+/* weeks */
+.wk{border-top:1px solid var(--line);padding:10px 0 12px}
+.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:28px 26px;column-gap:4px;row-gap:6px}
+.g.has-oc{grid-template-rows:28px 26px 18px}
+.dc{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dc b{width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.dc.sun b{color:var(--sun)}
+.dc.sel b{background:#f4f4f5;font-weight:700}
+.dc.now b{background:var(--ink);color:#fff;font-weight:700}
+.bar{height:26px;line-height:26px;border-radius:999px;text-align:center;font-size:12px;font-weight:600;
+  overflow:hidden;white-space:nowrap;cursor:pointer;letter-spacing:.01em}
+.bar.oc{height:18px;line-height:18px;font-size:10px;font-weight:700}
+.M{background:var(--M-b);color:var(--M-t)}
+.M1{background:var(--M1-b);color:var(--M1-t)}
+.H{background:var(--H-b);color:var(--H-t)}
+.OFF{background:var(--OFF-b);color:var(--OFF-t)}
+.OC{background:var(--OC-b);color:var(--OC-t)}
+.err{border-top:1px solid var(--line);color:var(--OC-t);font-size:13px;padding:18px 0;text-align:center;line-height:1.5}
+.empty{border-top:1px solid var(--line);text-align:center;color:var(--mute);font-size:13px;padding:22px 0 8px}
+
+/* detail */
+.dt{border-top:1px solid var(--line);margin-top:2px;padding-top:18px;display:flex;align-items:center;gap:14px}
+.dt .big{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:none}
+.dt .big.none{background:#f4f4f5;color:var(--mute)}
+.dt .l1{font-size:12.5px;color:var(--sub);font-weight:500}
+.dt .l2{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums}
+.dt .l3{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--sub);font-weight:500}
+.dt .l3 .pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px}
+
+/* 작은 화면 (iPhone SE·mini 등) */
+@media (max-height:760px){
+  body{padding-top:calc(env(safe-area-inset-top) + 8px)}
+  header{margin-bottom:12px}
+  h1{font-size:26px}
+  h1 small{margin-top:5px}
+  .dow{padding-bottom:6px}
+  .wk{padding:6px 0 8px}
+  .g{grid-template-rows:26px 24px;row-gap:5px}
+  .g.has-oc{grid-template-rows:26px 24px 16px}
+  .dc b{width:26px;height:26px;line-height:26px;font-size:13.5px}
+  .bar{height:24px;line-height:24px}
+  .bar.oc{height:16px;line-height:16px;font-size:9.5px}
+  .dt{padding-top:12px;gap:12px}
+  .dt .big{width:42px;height:42px;font-size:14px}
+  .dt .l2{font-size:19px}
+}
+/* 큰 화면 (Pro Max·Plus) */
+@media (min-height:900px){
+  .wk{padding:12px 0 14px}
+  .g{grid-template-rows:30px 28px;row-gap:7px}
+  .g.has-oc{grid-template-rows:30px 28px 19px}
+  .bar{height:28px;line-height:28px;font-size:12.5px}
+  .bar.oc{height:19px;line-height:19px}
+}
+
+/* 세로 가운데 배치 */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+header{flex:none}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:0}
+</style></head><body>
+<main id="main">
+<header>
+  <h1 id="ttl"></h1>
+  <div class="nav"><button id="prev" aria-label="이전 달">‹</button><button id="goto">오늘</button><button id="next" aria-label="다음 달">›</button></div>
+</header>
+<div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+<div id="cal"></div>
+<div id="detail"></div></main>
+<script src="data.js"></script>
+<script>
+(function(){
+'use strict';
+const DOW=['일','월','화','수','목','금','토'];
+const VALID=['M','M1','H','OFF'];
+const pad=n=>String(n).padStart(2,'0');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- 데이터 불러오기 + 검사 ----
+const RAW=(typeof window.SHIFTS==='object'&&window.SHIFTS)||{};
+const TIMES=(typeof window.TIMES==='object'&&window.TIMES)||{};
+const PERSON=typeof window.PERSON==='string'?window.PERSON:'';
+const problems=[];
+if(typeof window.SHIFTS!=='object'||!window.SHIFTS)problems.push('data.js를 읽지 못했어요 — 쉼표·따옴표·괄호를 확인해 주세요');
+const DATA={};
+Object.keys(RAW).forEach(k=>{
+  const mm=/^(\d{4})-(\d{2})$/.exec(k);
+  if(!mm){problems.push(`"${k}" 형식이 잘못됐어요 (예: 2026-12)`);return}
+  const y=+mm[1],m=+mm[2]-1,days=new Date(y,m+1,0).getDate();
+  const e=RAW[k]||{},sh=Array.isArray(e.shifts)?e.shifts.map(x=>String(x).trim().toUpperCase()):[];
+  if(sh.length!==days)problems.push(`${k}: 근무가 ${sh.length}개예요 (${days}일이어야 해요)`);
+  sh.forEach((c,i)=>{if(c&&!VALID.includes(c))problems.push(`${k} ${i+1}일: "${c}"는 모르는 코드예요`)});
+  const oc=new Set((Array.isArray(e.oncall)?e.oncall:[]).map(Number).filter(d=>Number.isInteger(d)&&d>=1&&d<=days));
+  DATA[k]={shifts:sh,oncall:oc};
+});
+Object.keys(TIMES).forEach(c=>{if(!/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(TIMES[c]))problems.push(`${c} 시간 형식이 잘못됐어요 (예: 08:00-17:00)`)});
+
+const info=d=>{const D=DATA[d.getFullYear()+'-'+pad(d.getMonth()+1)];if(!D)return{code:null,oc:false};
+  const c=D.shifts[d.getDate()-1];return{code:VALID.includes(c)?c:null,oc:D.oncall.has(d.getDate())}};
+const timeOf=c=>c&&c!=='OFF'&&/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(TIMES[c]||'')?TIMES[c]:null;
+const toH=s=>{const[a,b]=s.split(':').map(Number);return a+b/60};
+const hrs=t=>{const[a,b]=t.split('-');let h=toH(b)-toH(a);if(h<=0)h+=24;return Number.isInteger(h)?h:+h.toFixed(1)};
+const fmt=t=>t.split('-').map(x=>{const[a,b]=x.split(':');return pad(+a)+':'+b}).join(' – ');
+
+// ---- 상태 ----
+const dayOnly=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const same=(a,b)=>!!a&&!!b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+let today=dayOnly(new Date()),sel=new Date(today);
+function runs(arr){const out=[];let i=0;while(i<7){const v=arr[i];if(!v){i++;continue}let j=i;while(j+1<7&&arr[j+1]===v)j++;out.push([i,j,v]);i=j+1}return out}
+
+function renderDetail(){
+  const {code,oc}=info(sel),t=timeOf(code);
+  const main=!code?'근무 정보 없음':code==='OFF'?'휴무':t?fmt(t):code;
+  $('detail').innerHTML=`<div class="dt"><div class="big ${code||'none'}">${code||'–'}</div>
+    <div><div class="l1">${sel.getMonth()+1}월 ${sel.getDate()}일 ${DOW[sel.getDay()]}요일${same(sel,today)?' · 오늘':''}</div>
+    <div class="l2">${main}</div>
+    ${t||oc?`<div class="l3">${t?`<span>${hrs(t)}시간</span>`:''}${oc?'<span class="pill OC">On Call</span>':''}</div>`:''}</div></div>`;
+}
+function render(){
+  const y=sel.getFullYear(),m=sel.getMonth(),n=new Date(y,m+1,0).getDate(),start=-new Date(y,m,1).getDay();
+  $('ttl').innerHTML=`${m+1}월<small>${y}</small>`;
+  let h='',has=!!DATA[y+'-'+pad(m+1)];
+  for(let w=0;start+w*7<n;w++){
+    const days=[...Array(7)].map((_,i)=>{const d=start+w*7+i+1;return d>=1&&d<=n?new Date(y,m,d):null});
+    const codes=days.map(d=>d?info(d).code:null),ocs=days.map(d=>d&&info(d).oc?'OC':null);
+    const anyBar=codes.some(Boolean),anyOc=ocs.some(Boolean);
+    h+=`<div class="wk"><div class="g${anyOc?' has-oc':''}"${anyBar?'':' style="grid-template-rows:28px"'}>`;
+    days.forEach(dt=>{h+=dt?`<div class="dc${dt.getDay()===0?' sun':''}${same(dt,today)?' now':''}${same(dt,sel)?' sel':''}" data-d="${dt.getDate()}"><b>${dt.getDate()}</b></div>`:'<div></div>'});
+    runs(codes).forEach(([a,b,c])=>{h+=`<div class="bar ${c}" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:2">${c}</div>`});
+    runs(ocs).forEach(([a,b])=>{h+=`<div class="bar oc OC" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:3">On Call</div>`});
+    h+='</div></div>';
+  }
+  if(!has)h='<div class="empty">이 달 근무표가 아직 없어요</div>'+h;
+  if(problems.length)h=`<div class="err">근무표 데이터 확인이 필요해요<br>${problems.slice(0,3).map(esc).join('<br>')}</div>`+h;
+  $('cal').innerHTML=h;
+  renderDetail();
+}
+// 이벤트: 한 번만 등록 (위임)
+$('cal').addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(!t)return;
+  sel=new Date(sel.getFullYear(),sel.getMonth(),+t.dataset.d);render()});
+const step=s=>{const t=new Date(sel.getFullYear(),sel.getMonth()+s,1);
+  sel=(t.getFullYear()===today.getFullYear()&&t.getMonth()===today.getMonth())?new Date(today):t;render()};
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+$('goto').onclick=()=>{sel=new Date(today);render()};
+// 좌우 스와이프로 달 이동
+let sx=null,sy=null;
+document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);sx=null},{passive:true});
+// 자정이 지나거나 앱을 다시 열면 '오늘' 갱신
+function refreshToday(){const t=dayOnly(new Date());if(!same(t,today)){const wasToday=same(sel,today);today=t;if(wasToday)sel=new Date(t);render()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshToday()});
+window.addEventListener('pageshow',refreshToday);
+setInterval(refreshToday,60000);
+render();
+})();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
