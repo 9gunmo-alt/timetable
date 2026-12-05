@@ -70,7 +70,7 @@ h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);letter-
 .dt .big.none{background:#f4f4f5;color:var(--mute)}
 .dt .l1{font-size:12.5px;color:var(--sub);font-weight:500}
 .dt .l2{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums}
-.dt .l3{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--sub);font-weight:500}
+.dt .l3{min-height:20px;display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--sub);font-weight:500}
 .dt .l3 .pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px}
 
 /* 작은 화면 (iPhone SE·mini 등) */
@@ -103,6 +103,22 @@ h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);letter-
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 header{flex:none}
 main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:0}
+
+/* 함께 근무 */
+.team{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.mate{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fafafa;border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0}
+.mate .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.mate .oc-dot{width:6px;height:6px;border-radius:50%;background:var(--OC-t);flex:none}
+.mate .cd{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;flex:none}
+.mate .cd.X{background:#eef2ff;color:#4338ca}
+.mate.off .nm{color:var(--mute)}
+.ocby{margin-top:10px;font-size:12px;color:var(--sub);font-weight:500;display:flex;align-items:center;gap:6px}
+.ocby b{color:var(--OC-t);font-weight:700}
+@media (max-height:760px){.team{margin-top:10px;gap:6px}.mate{padding:7px 9px}.ocby{margin-top:7px}}
+
+.g{position:relative}
+.colhl{position:absolute;top:-4px;bottom:-4px;border-radius:12px;background:rgba(24,24,27,.045);pointer-events:none;z-index:0}
+.dc,.bar{position:relative;z-index:1}
 </style></head><body>
 <main id="main">
 <header>
@@ -139,6 +155,21 @@ Object.keys(RAW).forEach(k=>{
   const oc=new Set((Array.isArray(e.oncall)?e.oncall:[]).map(Number).filter(d=>Number.isInteger(d)&&d>=1&&d<=days));
   DATA[k]={shifts:sh,oncall:oc};
 });
+// 함께 근무 데이터
+const NAMES=(typeof window.NAMES==='object'&&window.NAMES)||{};
+const TEAM={};
+Object.keys((typeof window.TEAM==='object'&&window.TEAM)||{}).forEach(k=>{
+  const mm=/^(\d{4})-(\d{2})$/.exec(k);if(!mm)return;
+  const days=new Date(+mm[1],+mm[2],0).getDate(),e=window.TEAM[k]||{},mem={};
+  Object.keys(e.members||{}).forEach(n=>{const a=Array.isArray(e.members[n])?e.members[n].map(x=>String(x).trim().toUpperCase()):[];
+    if(a.length!==days)problems.push(`${k} ${n}: 근무가 ${a.length}개예요 (${days}일이어야 해요)`);mem[n]=a});
+  const oc=Array.isArray(e.oncall)?e.oncall.map(x=>String(x).trim()):[];
+  if(oc.length&&oc.length!==days)problems.push(`${k} On Call 담당: ${oc.length}개예요 (${days}일이어야 해요)`);
+  TEAM[k]={mem,oc};
+});
+const teamOn=d=>{const T=TEAM[d.getFullYear()+'-'+pad(d.getMonth()+1)];if(!T)return null;const i=d.getDate()-1;
+  const ocI=T.oc[i]||'',ocName=ocI?(NAMES[ocI]||ocI):'';
+  return {mates:Object.keys(T.mem).map(n=>({name:n,code:T.mem[n][i]||'',oc:ocName===n})),ocName}};
 Object.keys(TIMES).forEach(c=>{if(!/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(TIMES[c]))problems.push(`${c} 시간 형식이 잘못됐어요 (예: 08:00-17:00)`)});
 
 const info=d=>{const D=DATA[d.getFullYear()+'-'+pad(d.getMonth()+1)];if(!D)return{code:null,oc:false};
@@ -154,13 +185,22 @@ const same=(a,b)=>!!a&&!!b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.
 let today=dayOnly(new Date()),sel=new Date(today);
 function runs(arr){const out=[];let i=0;while(i<7){const v=arr[i];if(!v){i++;continue}let j=i;while(j+1<7&&arr[j+1]===v)j++;out.push([i,j,v]);i=j+1}return out}
 
+function teamHTML(){
+  const T=teamOn(sel);if(!T||!T.mates.length)return '';
+  const cls=c=>VALID.includes(c)?c:(c?'X':'OFF');
+  let h='<div class="team">'+T.mates.map(m=>`<div class="mate${m.code==='OFF'||!m.code?' off':''}">
+    <span class="nm">${esc(m.name)}${m.oc?'<i class="oc-dot" title="On Call"></i>':''}</span>
+    <span class="cd ${cls(m.code)}">${esc(m.code||'–')}</span></div>`).join('')+'</div>';
+  if(T.ocName)h+=`<div class="ocby">콜당직 <b>${T.ocName===PERSON?'나':esc(T.ocName)}</b></div>`;
+  return h;
+}
 function renderDetail(){
   const {code,oc}=info(sel),t=timeOf(code);
   const main=!code?'근무 정보 없음':code==='OFF'?'휴무':t?fmt(t):code;
   $('detail').innerHTML=`<div class="dt"><div class="big ${code||'none'}">${code||'–'}</div>
     <div><div class="l1">${sel.getMonth()+1}월 ${sel.getDate()}일 ${DOW[sel.getDay()]}요일${same(sel,today)?' · 오늘':''}</div>
     <div class="l2">${main}</div>
-    ${t||oc?`<div class="l3">${t?`<span>${hrs(t)}시간</span>`:''}${oc?'<span class="pill OC">On Call</span>':''}</div>`:''}</div></div>`;
+    ${true?`<div class="l3">${t?`<span>${hrs(t)}시간</span>`:''}${oc?'<span class="pill OC">On Call</span>':''}</div>`:''}</div></div>`+teamHTML();
 }
 function render(){
   const y=sel.getFullYear(),m=sel.getMonth(),n=new Date(y,m+1,0).getDate(),start=-new Date(y,m,1).getDay();
@@ -170,8 +210,9 @@ function render(){
     const days=[...Array(7)].map((_,i)=>{const d=start+w*7+i+1;return d>=1&&d<=n?new Date(y,m,d):null});
     const codes=days.map(d=>d?info(d).code:null),ocs=days.map(d=>d&&info(d).oc?'OC':null);
     const anyBar=codes.some(Boolean),anyOc=ocs.some(Boolean);
-    h+=`<div class="wk"><div class="g${anyOc?' has-oc':''}"${anyBar?'':' style="grid-template-rows:28px"'}>`;
+    h+=`<div class="wk"><div class="g${anyOc?' has-oc':''}" data-w0="${start+w*7+1}"${anyBar?'':' style="grid-template-rows:28px"'}>`;
     days.forEach(dt=>{h+=dt?`<div class="dc${dt.getDay()===0?' sun':''}${same(dt,today)?' now':''}${same(dt,sel)?' sel':''}" data-d="${dt.getDate()}"><b>${dt.getDate()}</b></div>`:'<div></div>'});
+    {const si=days.findIndex(d=>same(d,sel));if(si>=0)h+=`<div class="colhl" style="left:calc(${si}*(100% + 4px)/7);width:calc((100% - 24px)/7)"></div>`;}
     runs(codes).forEach(([a,b,c])=>{h+=`<div class="bar ${c}" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:2">${c}</div>`});
     runs(ocs).forEach(([a,b])=>{h+=`<div class="bar oc OC" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:3">On Call</div>`});
     h+='</div></div>';
@@ -182,8 +223,13 @@ function render(){
   renderDetail();
 }
 // 이벤트: 한 번만 등록 (위임)
-$('cal').addEventListener('click',e=>{const t=e.target.closest('[data-d]');if(!t)return;
-  sel=new Date(sel.getFullYear(),sel.getMonth(),+t.dataset.d);render()});
+// 누른 위치(가로)로 날짜 계산 → 긴 바의 어디를 눌러도 그 칸의 날짜가 선택돼요
+$('cal').addEventListener('click',e=>{
+  const g=e.target.closest('.g');if(!g)return;
+  const r=g.getBoundingClientRect(),col=Math.min(6,Math.max(0,Math.floor((e.clientX-r.left)/(r.width/7))));
+  const day=+g.dataset.w0+col,n=new Date(sel.getFullYear(),sel.getMonth()+1,0).getDate();
+  if(day<1||day>n)return;
+  sel=new Date(sel.getFullYear(),sel.getMonth(),day);render()});
 const step=s=>{const t=new Date(sel.getFullYear(),sel.getMonth()+s,1);
   sel=(t.getFullYear()===today.getFullYear()&&t.getMonth()===today.getMonth())?new Date(today):t;render()};
 $('prev').onclick=()=>step(-1);
