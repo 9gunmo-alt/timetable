@@ -1,6 +1,6 @@
 // 근무표 오프라인 캐시
 // 화면 파일은 저장본을 바로 쓰고(빠르게 열림), data.js는 항상 최신을 먼저 받아요.
-const VERSION = "shift-v16";
+const VERSION = "shift-v20";
 const SHELL = [
   "./", "index.html", "data.js", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png",

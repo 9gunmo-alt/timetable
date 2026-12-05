@@ -49,7 +49,8 @@ h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);letter-
 .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:28px 26px;column-gap:4px;row-gap:6px}
 .g.has-oc{grid-template-rows:28px 26px 18px}
 .dc{display:flex;align-items:center;justify-content:center;cursor:pointer}
-.dc b{width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.dc b{display:block;position:relative;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;font-size:14px;font-weight:500}
+.dc b i{font-style:normal}
 .dc.sun b{color:var(--sun)}
 .dc.sel b{background:#f4f4f5;font-weight:700}
 .dc.now b{background:var(--ink);color:#fff;font-weight:700}
@@ -83,7 +84,7 @@ h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);letter-
   .wk{padding:6px 0 8px}
   .g{grid-template-rows:26px 24px;row-gap:5px}
   .g.has-oc{grid-template-rows:26px 24px 16px}
-  .dc b{width:26px;height:26px;line-height:26px;font-size:13.5px}
+  .dc b{width:26px;height:26px;line-height:26px;font-size:14px}
   .bar{height:24px;line-height:24px}
   .bar.oc{height:16px;line-height:16px;font-size:9.5px}
   .dt{padding-top:12px;gap:12px}
@@ -102,7 +103,8 @@ h1 small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);letter-
 /* 세로 가운데 배치 */
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 header{flex:none}
-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:0}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:0;min-height:0}
+#fit{transform-origin:top center}
 
 /* 함께 근무 */
 .team{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
@@ -120,14 +122,14 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bo
 .colhl{position:absolute;top:-4px;bottom:-4px;border-radius:12px;background:rgba(24,24,27,.045);pointer-events:none;z-index:0}
 .dc,.bar{position:relative;z-index:1}
 </style></head><body>
-<main id="main">
+<main id="main"><div id="fit">
 <header>
   <h1 id="ttl"></h1>
   <div class="nav"><button id="prev" aria-label="이전 달">‹</button><button id="goto">오늘</button><button id="next" aria-label="다음 달">›</button></div>
 </header>
 <div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
 <div id="cal"></div>
-<div id="detail"></div></main>
+<div id="detail"></div></div></main>
 <script src="data.js"></script>
 <script>
 (function(){
@@ -211,8 +213,7 @@ function render(){
     const codes=days.map(d=>d?info(d).code:null),ocs=days.map(d=>d&&info(d).oc?'OC':null);
     const anyBar=codes.some(Boolean),anyOc=ocs.some(Boolean);
     h+=`<div class="wk"><div class="g${anyOc?' has-oc':''}" data-w0="${start+w*7+1}"${anyBar?'':' style="grid-template-rows:28px"'}>`;
-    days.forEach(dt=>{h+=dt?`<div class="dc${dt.getDay()===0?' sun':''}${same(dt,today)?' now':''}${same(dt,sel)?' sel':''}" data-d="${dt.getDate()}"><b>${dt.getDate()}</b></div>`:'<div></div>'});
-    {const si=days.findIndex(d=>same(d,sel));if(si>=0)h+=`<div class="colhl" style="left:calc(${si}*(100% + 4px)/7);width:calc((100% - 24px)/7)"></div>`;}
+    days.forEach(dt=>{h+=dt?`<div class="dc${dt.getDay()===0?' sun':''}${same(dt,today)?' now':''}${same(dt,sel)?' sel':''}" data-d="${dt.getDate()}"><b><i>${dt.getDate()}</i></b></div>`:'<div></div>'});
     runs(codes).forEach(([a,b,c])=>{h+=`<div class="bar ${c}" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:2">${c}</div>`});
     runs(ocs).forEach(([a,b])=>{h+=`<div class="bar oc OC" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:3">On Call</div>`});
     h+='</div></div>';
@@ -221,8 +222,32 @@ function render(){
   if(problems.length)h=`<div class="err">근무표 데이터 확인이 필요해요<br>${problems.slice(0,3).map(esc).join('<br>')}</div>`+h;
   $('cal').innerHTML=h;
   renderDetail();
+  fitScreen();
 }
 // 이벤트: 한 번만 등록 (위임)
+// 날짜 원을 화면 픽셀 격자에 맞춤 → 숫자가 원 정가운데에 오도록 (화면 배율·크기 상관없이)
+// 화면 높이에 맞춰 전체를 줄임 → 사파리 주소창·툴바가 있어도 위아래가 안 잘려요
+function fitScreen(){
+  const f=$('fit');f.style.zoom='';
+  const cs=getComputedStyle(document.body);
+  const avail=window.innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const need=f.getBoundingClientRect().height;
+  const z=need>avail?Math.max(.7,Math.floor(avail/need*1000)/1000):1;
+  if(z<1)f.style.zoom=z;
+  snapCircles();
+}
+function snapCircles(){
+  const z=parseFloat($('fit').style.zoom)||1;
+  const dpr=window.devicePixelRatio||1,snap=v=>Math.round(v*dpr)/dpr,bs=document.querySelectorAll('.dc b');
+  // 1) 원을 기기 픽셀 격자에 맞춤
+  bs.forEach(b=>b.style.transform='');
+  const rs=[...bs].map(b=>b.getBoundingClientRect());
+  bs.forEach((b,k)=>{const r=rs[k],dx=snap(r.left)-r.left,dy=snap(r.top)-r.top;if(dx||dy)b.style.transform=`translate(${dx/z}px,${dy/z}px)`});
+}
+let rz;const refit=()=>{clearTimeout(rz);rz=setTimeout(fitScreen,60)};
+window.addEventListener('resize',refit);window.addEventListener('orientationchange',refit);
+if(window.visualViewport)visualViewport.addEventListener('resize',refit);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitScreen);
 // 누른 위치(가로)로 날짜 계산 → 긴 바의 어디를 눌러도 그 칸의 날짜가 선택돼요
 $('cal').addEventListener('click',e=>{
   const g=e.target.closest('.g');if(!g)return;
