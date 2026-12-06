@@ -105,6 +105,10 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 header{flex:none}
 main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:0;min-height:0}
 #fit{transform-origin:top center}
+/* 홈 화면 앱(iOS 26): 상태 표시줄 아래 약 26pt까지 흐림 효과가 덮이므로 그 아래에서 시작 */
+@media (display-mode: standalone){
+  body{padding-top:calc(env(safe-area-inset-top) + 36px)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+}
 
 /* 함께 근무 */
 .team{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
