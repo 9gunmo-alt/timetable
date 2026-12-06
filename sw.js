@@ -1,8 +1,8 @@
 // 근무표 오프라인 캐시
 // 화면 파일은 저장본을 바로 쓰고(빠르게 열림), data.js는 항상 최신을 먼저 받아요.
-const VERSION = "shift-v21";
+const VERSION = "shift-v22";
 const SHELL = [
-  "./", "index.html", "data.js", "manifest.webmanifest",
+  "./", "index.html", "data.js", "holidays.js", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png",
   "fonts/Pretendard-Medium.woff2", "fonts/Pretendard-SemiBold.woff2", "fonts/Pretendard-Bold.woff2"
 ];
@@ -25,7 +25,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  const isData = url.pathname.endsWith("/data.js");
+  const isData = url.pathname.endsWith("/data.js") || url.pathname.endsWith("/holidays.js");
   const isPage = req.mode === "navigate" || url.pathname.endsWith("/index.html");
 
   if (isData || isPage) {

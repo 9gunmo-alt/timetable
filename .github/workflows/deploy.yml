@@ -1,0 +1,47 @@
+# 저장소에 올릴 때마다: 근무표 캘린더(calendar.ics)를 새로 만들고 사이트를 배포해요.
+# 처음 한 번만: 저장소 Settings → Pages → Source 를 "GitHub Actions" 로 바꿔 주세요.
+name: 배포 (앱 + 캘린더)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 사이트 파일 모으기
+        run: |
+          mkdir -p _site
+          cp index.html data.js holidays.js sw.js manifest.webmanifest icon-*.png _site/
+          cp -r fonts _site/
+          [ -f widget.js ] && cp widget.js _site/ || true
+
+      - name: 캘린더 만들기 (data.js 오류가 있으면 여기서 멈춰요)
+        run: node tools/build-calendar.js _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

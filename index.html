@@ -125,6 +125,7 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bo
 .g{position:relative}
 .colhl{position:absolute;top:-4px;bottom:-4px;border-radius:12px;background:rgba(24,24,27,.045);pointer-events:none;z-index:0}
 .dc,.bar{position:relative;z-index:1}
+.dt .l1 .hol{color:var(--sun);font-weight:600}
 </style></head><body>
 <main id="main"><div id="fit">
 <header>
@@ -134,6 +135,7 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bo
 <div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
 <div id="cal"></div>
 <div id="detail"></div></div></main>
+<script src="holidays.js"></script>
 <script src="data.js"></script>
 <script>
 (function(){
@@ -187,6 +189,8 @@ const fmt=t=>t.split('-').map(x=>{const[a,b]=x.split(':');return pad(+a)+':'+b})
 
 // ---- 상태 ----
 const dayOnly=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const HOL=(typeof window.HOLIDAYS==='object'&&window.HOLIDAYS)||{};
+const hol=d=>HOL[d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())]||'';
 const same=(a,b)=>!!a&&!!b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
 let today=dayOnly(new Date()),sel=new Date(today);
 function runs(arr){const out=[];let i=0;while(i<7){const v=arr[i];if(!v){i++;continue}let j=i;while(j+1<7&&arr[j+1]===v)j++;out.push([i,j,v]);i=j+1}return out}
@@ -204,7 +208,7 @@ function renderDetail(){
   const {code,oc}=info(sel),t=timeOf(code);
   const main=!code?'근무 정보 없음':code==='OFF'?'휴무':t?fmt(t):code;
   $('detail').innerHTML=`<div class="dt"><div class="big ${code||'none'}">${code||'–'}</div>
-    <div><div class="l1">${sel.getMonth()+1}월 ${sel.getDate()}일 ${DOW[sel.getDay()]}요일${same(sel,today)?' · 오늘':''}</div>
+    <div><div class="l1">${sel.getMonth()+1}월 ${sel.getDate()}일 ${DOW[sel.getDay()]}요일${same(sel,today)?' · 오늘':''}${hol(sel)?` · <span class="hol">${esc(hol(sel))}</span>`:''}</div>
     <div class="l2">${main}</div>
     ${true?`<div class="l3">${t?`<span>${hrs(t)}시간</span>`:''}${oc?'<span class="pill OC">On Call</span>':''}</div>`:''}</div></div>`+teamHTML();
 }
@@ -217,7 +221,7 @@ function render(){
     const codes=days.map(d=>d?info(d).code:null),ocs=days.map(d=>d&&info(d).oc?'OC':null);
     const anyBar=codes.some(Boolean),anyOc=ocs.some(Boolean);
     h+=`<div class="wk"><div class="g${anyOc?' has-oc':''}" data-w0="${start+w*7+1}"${anyBar?'':' style="grid-template-rows:28px"'}>`;
-    days.forEach(dt=>{h+=dt?`<div class="dc${dt.getDay()===0?' sun':''}${same(dt,today)?' now':''}${same(dt,sel)?' sel':''}" data-d="${dt.getDate()}"><b><i>${dt.getDate()}</i></b></div>`:'<div></div>'});
+    days.forEach(dt=>{h+=dt?`<div class="dc${dt.getDay()===0||hol(dt)?' sun':''}${same(dt,today)?' now':''}${same(dt,sel)?' sel':''}" data-d="${dt.getDate()}"><b><i>${dt.getDate()}</i></b></div>`:'<div></div>'});
     runs(codes).forEach(([a,b,c])=>{h+=`<div class="bar ${c}" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:2">${c}</div>`});
     runs(ocs).forEach(([a,b])=>{h+=`<div class="bar oc OC" data-d="${days[a].getDate()}" style="grid-column:${a+1}/${b+2};grid-row:3">On Call</div>`});
     h+='</div></div>';
